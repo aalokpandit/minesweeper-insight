@@ -6,6 +6,9 @@ import { ProbabilityExplanationContent } from "@/components/probability-explanat
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CellExplanation } from "@/components/cell-explanation";
+import { useGameTimer } from "@/hooks/use-game-timer";
+import { cellMark, completeBoard, correctFlagCount, formatElapsedTime, type GameStatus } from "@/lib/game-result";
+import { Eye, RotateCcw } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,15 +29,15 @@ const PRESETS = {
   Intermediate: { w: 16, h: 16, m: 40 },
   Expert: { w: 30, h: 16, m: 99 },
 } as const;
-type Status = "ready" | "playing" | "won" | "lost";
 const NUM_COLORS = ["", "#2563eb", "#16a34a", "#dc2626", "#7c3aed", "#b45309", "#0891b2", "#111827", "#6b7280"];
 
 function Game() {
   const [cfg, setCfg] = useState({ w: 9, h: 9, m: 10 });
   const [custom, setCustom] = useState({ w: 20, h: 12, m: 40 });
   const [board, setBoard] = useState<Cell[]>(() => emptyBoard(9, 9));
-  const [status, setStatus] = useState<Status>("ready");
-  const [time, setTime] = useState(0);
+  const [status, setStatus] = useState<GameStatus>("ready");
+  const time = useGameTimer(status);
+  const [resultDismissed, setResultDismissed] = useState(false);
   const [learn, setLearn] = useState(false);
   const [autoClear, setAutoClear] = useState(false);
   const [cellSize, setCellSize] = useState(32);
@@ -44,18 +47,11 @@ function Game() {
     setCfg(c);
     setBoard(emptyBoard(c.w, c.h));
     setStatus("ready");
-    setTime(0);
+    setResultDismissed(false);
+    clearTimeout(tap.current.t);
+    tap.current = { index: -1, at: 0 };
     setMobileExplain(null);
   };
-
-  // Elapsed time comes from the clock, so a busy moment can delay a repaint but never loses seconds.
-  const startedAt = useRef(0);
-  useEffect(() => {
-    if (status !== "playing") return;
-    const tick = () => setTime(Math.min(999, Math.floor((Date.now() - startedAt.current) / 1000)));
-    const id = setInterval(tick, 250);
-    return () => clearInterval(id);
-  }, [status]);
 
   // Fit the board to the measured free area; cap tiles so large screens don't get a giant grid.
   const areaRef = useRef<HTMLElement>(null);
@@ -107,15 +103,16 @@ function Game() {
   }, [autoClear, status, shared]);
 
   const finish = (b: Cell[]) => {
-    if (b.some((c) => c.revealed && c.mine)) {
-      setStatus("lost");
-      return b.map((c) => (c.mine ? { ...c, revealed: true } : c));
+    const result = completeBoard(b);
+    setStatus(result.status);
+    if (result.status === "won" || result.status === "lost") {
+      setMobileExplain(null);
+      setHoverGroup(null);
+      setResultDismissed(false);
+      clearTimeout(tap.current.t);
+      tap.current = { index: -1, at: 0 };
     }
-    if (b.every((c) => c.mine || c.revealed)) {
-      setStatus("won");
-      return b.map((c) => (c.mine ? { ...c, flag: 1 as const } : c));
-    }
-    return b;
+    return result.board;
   };
 
   const reveal = (i: number) => {
@@ -123,7 +120,6 @@ function Game() {
     let b = board.map((c) => ({ ...c }));
     if (status === "ready") {
       b = placeMines(b, cfg.w, cfg.h, cfg.m, i);
-      startedAt.current = Date.now();
       setStatus("playing");
     }
     const c = b[i];
@@ -212,7 +208,7 @@ function Game() {
         </label>
         </div>
         <p className="hidden text-center text-xs text-muted-foreground short:block">
-          {status === "won" ? "You cleared the field! 🎉" : status === "lost" ? "Boom. Tap the face to retry." : learn ? "Tap to reveal · double-tap to explain · long-press to flag" : "Tap to reveal · long-press to flag"}
+          {learn ? "Tap to reveal · double-tap to explain · long-press to flag" : "Tap to reveal · long-press to flag"}
         </p>
       </div>
 
@@ -222,21 +218,23 @@ function Game() {
             <span className="font-mono text-xl sm:text-2xl font-bold text-destructive" aria-label="Mines left">{pad(cfg.m - flags)}</span>
             <button onClick={() => newGame()} aria-label="New game"
               className="rounded-md border border-border bg-card px-2 text-xl sm:text-2xl transition-transform hover:scale-110 active:scale-95">{face}</button>
-            <span className="font-mono text-xl sm:text-2xl font-bold text-destructive" aria-label="Time">{pad(time)}</span>
+            <span className="font-mono text-xl sm:text-2xl font-bold text-destructive tabular-nums shrink-0" aria-label="Time">{formatElapsedTime(time)}</span>
           </div>
           <div className="overflow-auto max-w-full">
             <TooltipProvider delayDuration={1000} skipDelayDuration={0}>
-            <div className="grid select-none gap-px bg-border mx-auto w-max" style={{ gridTemplateColumns: `repeat(${cfg.w}, ${cellSize}px)` }}
+            <div className="relative mx-auto w-max">
+            <div className="grid select-none gap-px bg-border" style={{ gridTemplateColumns: `repeat(${cfg.w}, ${cellSize}px)` }}
               onContextMenu={(e) => e.preventDefault()}>
               {board.map((c, i) => {
                 const p = analysis?.probabilities[i];
                 const hasP = p !== undefined && Number.isFinite(p) && !c.revealed;
                 const pct = hasP && p !== undefined ? isCertainSafe(p) ? "0%" : isCertainMine(p) ? "100%" : `${Math.round(p * 100)}%` : "";
+                const mark = cellMark(c, status);
                 const style: React.CSSProperties = { width: cellSize, height: cellSize, fontSize: Math.max(9, cellSize * 0.55) };
                 if (hasP && p !== undefined) style.backgroundColor = `hsl(${120 * (1 - p)} 70% 45%)`;
                 const tile = (
                   <Button variant="ghost" style={style}
-                    aria-label={`Row ${Math.floor(i / cfg.w) + 1}, column ${i % cfg.w + 1}${c.revealed ? c.mine ? ", mine" : `, revealed ${c.adj}` : c.flag === 1 ? ", flagged" : ", unopened"}${hasP ? `, ${pct} mine chance` : ""}`}
+                    aria-label={`Row ${Math.floor(i / cfg.w) + 1}, column ${i % cfg.w + 1}${mark === "flag" ? ", flagged" : mark === "wrong-flag" ? ", incorrect flag" : c.revealed ? c.mine ? ", mine" : `, revealed ${c.adj}` : ", unopened"}${hasP ? `, ${pct} mine chance` : ""}`}
                     className={`flex rounded-none p-0 items-center justify-center font-mono font-bold leading-none transition-colors duration-150 ${safest.has(i) ? "safest-cell" : ""} ${group.has(i) ? "group-cell" : ""} ${
                       c.revealed ? (c.exploded ? "bg-destructive" : "bg-background") : pressedSet.has(i) ? "bg-background scale-95" : "bg-secondary hover:brightness-110 active:brightness-90"}`}
                     onMouseDown={(e) => { if (e.button === 1) { e.preventDefault(); setHeld(i); } }}
@@ -267,17 +265,29 @@ function Game() {
                       reveal(i);
                     }}
                     onContextMenu={(e) => { e.preventDefault(); if (!press.current.touch) toggleFlag(i); press.current.touch = false; }}>
-                    {c.revealed
-                      ? c.mine ? "💣" : c.adj ? <span style={{ color: NUM_COLORS[c.adj] }}>{c.adj}</span> : null
-                      : c.flag === 1 ? (status === "lost" && !c.mine ? "❌" : "🚩")
-                      : c.flag === 2 ? <span className="text-foreground">?</span>
+                    {mark === "mine" ? "💣" : mark === "flag" ? "🚩" : mark === "wrong-flag" ? "❌" : mark === "question" ? <span className="text-foreground">?</span>
+                      : c.revealed ? c.adj ? <span style={{ color: NUM_COLORS[c.adj] }}>{c.adj}</span> : null
                       : hasP && showText ? <span className="text-[0.6em] text-primary-foreground drop-shadow leading-none">{pct}</span> : null}
                   </Button>
                 );
-                return hasP && analysis && fresh ? (
+                return hasP && analysis && fresh && status === "playing" ? (
                   <CellExplanation key={i} analysis={analysis} index={i} width={cfg.w} onGroup={setHoverGroup}>{tile}</CellExplanation>
                 ) : <span key={i} className="contents">{tile}</span>;
               })}
+            </div>
+            {(status === "won" || status === "lost") && !resultDismissed && (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 overflow-auto bg-background/95 px-2 py-2 text-center text-foreground" role="region" aria-label="Game result">
+                <div role="status" aria-live="polite" aria-atomic="true">
+                  <h2 className="text-lg font-bold sm:text-2xl">{status === "won" ? "You cleared the field!" : "Game over"}</h2>
+                  <p className="text-sm text-muted-foreground">Time: <span className="font-mono tabular-nums">{formatElapsedTime(time)}</span></p>
+                  {status === "lost" && <p className="text-sm text-muted-foreground">Correct flags: {correctFlagCount(board)} / {cfg.m}</p>}
+                </div>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button size="sm" onClick={() => newGame()}><RotateCcw />Play again</Button>
+                  <Button size="sm" variant="outline" onClick={() => setResultDismissed(true)}><Eye />View board</Button>
+                </div>
+              </div>
+            )}
             </div>
             </TooltipProvider>
           </div>
@@ -296,8 +306,7 @@ function Game() {
       )}
 
       <p className="shrink-0 text-center text-xs sm:text-sm text-muted-foreground short:hidden">
-        {status === "won" ? "You cleared the field! 🎉" : status === "lost" ? "Boom. Click the face to try again." :
-          "Left-click to reveal · Right-click or long-press to flag (again for ?) · Click a number to chord"}
+        Left-click to reveal · Right-click or long-press to flag (again for ?) · Click a number to chord
       </p>
     </main>
   );
