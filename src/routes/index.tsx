@@ -276,7 +276,7 @@ function Game() {
               })}
             </div>
             {(status === "won" || status === "lost") && !resultDismissed && (
-              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 overflow-auto bg-background/95 px-2 py-2 text-center text-foreground" role="region" aria-label="Game result">
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 overflow-auto bg-background/20 px-2 py-2 text-center text-foreground" role="region" aria-label="Game result">
                 <div role="status" aria-live="polite" aria-atomic="true">
                   <h2 className="text-lg font-bold sm:text-2xl">{status === "won" ? "You cleared the field!" : "Game over"}</h2>
                   <p className="text-sm text-muted-foreground">Time: <span className="font-mono tabular-nums">{formatElapsedTime(time)}</span></p>
