@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type Cell, type ProbabilityExplanation, emptyBoard, placeMines, revealFrom, neighbors, safestCells, isCertainMine, isCertainSafe } from "@/lib/minesweeper";
+import { type Cell, type ProbabilityExplanation, emptyBoard, placeMines, revealFrom, neighbors, safestCells, isCertainMine, isCertainSafe, toggleCellFlag } from "@/lib/minesweeper";
 import { useProbabilityAnalysis } from "@/hooks/use-probability-analysis";
 import { ProbabilityExplanationContent } from "@/components/probability-explanation";
 import { Button } from "@/components/ui/button";
@@ -153,7 +153,7 @@ function Game() {
 
   const toggleFlag = (i: number) => {
     if (status === "won" || status === "lost" || board[i].revealed) return;
-    setBoard((prev) => prev.map((c, j) => (j === i ? { ...c, flag: ((c.flag + 1) % 3) as 0 | 1 | 2 } : c)));
+    setBoard((prev) => prev.map((c, j) => j === i ? toggleCellFlag(c) : c));
   };
 
   const flags = board.filter((c) => c.flag === 1).length;
@@ -265,7 +265,7 @@ function Game() {
                       reveal(i);
                     }}
                     onContextMenu={(e) => { e.preventDefault(); if (!press.current.touch) toggleFlag(i); press.current.touch = false; }}>
-                    {mark === "mine" ? "💣" : mark === "flag" ? "🚩" : mark === "wrong-flag" ? "❌" : mark === "question" ? <span className="text-foreground">?</span>
+                    {mark === "mine" ? "💣" : mark === "flag" ? "🚩" : mark === "wrong-flag" ? "❌"
                       : c.revealed ? c.adj ? <span style={{ color: NUM_COLORS[c.adj] }}>{c.adj}</span> : null
                       : hasP && showText ? <span className="text-[0.6em] text-primary-foreground drop-shadow leading-none">{pct}</span> : null}
                   </Button>
@@ -277,14 +277,16 @@ function Game() {
             </div>
             {(status === "won" || status === "lost") && !resultDismissed && (
               <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 overflow-auto bg-background/20 px-2 py-2 text-center text-foreground" role="region" aria-label="Game result">
+                <div className="flex max-w-full shrink-0 flex-col items-center gap-3 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-xl sm:p-4">
                 <div role="status" aria-live="polite" aria-atomic="true">
                   <h2 className="text-lg font-bold sm:text-2xl">{status === "won" ? "You cleared the field!" : "Game over"}</h2>
-                  <p className="text-sm text-muted-foreground">Time: <span className="font-mono tabular-nums">{formatElapsedTime(time)}</span></p>
-                  {status === "lost" && <p className="text-sm text-muted-foreground">Correct flags: {correctFlagCount(board)} / {cfg.m}</p>}
+                  <p className="text-sm">Time: <span className="font-mono tabular-nums">{formatElapsedTime(time)}</span></p>
+                  {status === "lost" && <p className="text-sm">Correct flags: {correctFlagCount(board)} / {cfg.m}</p>}
                 </div>
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button size="sm" onClick={() => newGame()}><RotateCcw />Play again</Button>
                   <Button size="sm" variant="outline" onClick={() => setResultDismissed(true)}><Eye />View board</Button>
+                </div>
                 </div>
               </div>
             )}
@@ -306,7 +308,7 @@ function Game() {
       )}
 
       <p className="shrink-0 text-center text-xs sm:text-sm text-muted-foreground short:hidden">
-        Left-click to reveal · Right-click or long-press to flag (again for ?) · Click a number to chord
+        Left-click to reveal · Right-click or long-press to flag / unflag · Click a number to chord
       </p>
     </main>
   );

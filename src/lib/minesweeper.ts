@@ -1,4 +1,8 @@
-export type Cell = { mine: boolean; revealed: boolean; flag: 0 | 1 | 2; adj: number; exploded?: boolean };
+export type Cell = { mine: boolean; revealed: boolean; flag: 0 | 1; adj: number; exploded?: boolean };
+
+export function toggleCellFlag(cell: Cell): Cell {
+  return cell.revealed ? cell : { ...cell, flag: cell.flag === 1 ? 0 : 1 };
+}
 
 export function neighbors(i: number, w: number, h: number): number[] {
   const x = i % w, y = (i / w) | 0, out: number[] = [];

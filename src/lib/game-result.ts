@@ -25,10 +25,10 @@ export function correctFlagCount(board: Cell[]): number {
   return board.filter((cell) => cell.mine && cell.flag === 1).length;
 }
 
-export function cellMark(cell: Cell, status: GameStatus): "mine" | "flag" | "wrong-flag" | "question" | null {
+export function cellMark(cell: Cell, status: GameStatus): "mine" | "flag" | "wrong-flag" | null {
   if (cell.exploded) return "mine";
   if (status === "lost" && cell.flag === 1) return cell.mine ? "flag" : "wrong-flag";
   if (cell.revealed) return cell.mine ? "mine" : null;
   if (cell.flag === 1) return "flag";
-  return cell.flag === 2 ? "question" : null;
+  return null;
 }
