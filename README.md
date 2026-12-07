@@ -7,12 +7,12 @@ Minesweeper web app with **Learn Mode** exact mine-probability heatmaps, cell-le
 - **Board Presets & Custom Mode:** Beginner (`9×9`, 10 mines), Intermediate (`16×16`, 40 mines), Expert (`30×16`, 99 mines), and Custom (clamped to `W: 5–50`, `H: 5–30`, `M: 1..(W×H - 1)`).
 - **First-Click Guarantee:** Mines are placed lazily on the first reveal, excluding the 3×3 neighborhood around the clicked cell (falling back to excluding only the clicked cell on ultra-dense custom boards where `W×H - excluded < mines`).
 - **Desktop & Touch Controls:**
-  - Left click reveals; right click cycles flag (`🚩`) → question mark (`?`) → clear.
+  - Left click reveals; right click toggles flag (`🚩`) / unflag.
   - Left-click on a satisfied revealed number chords unflagged neighbors; holding middle mouse highlights unflagged neighbors (`pressedSet`) and chords on release.
   - Touch long-press (`400ms` + haptic `navigator.vibrate?.(30)`) toggles flags; in Learn Mode, double-tap within `300ms` opens a bottom-sheet explanation modal.
 - **Responsive Viewport Fitting:** `ResizeObserver` scales cells (`9–36px`) to fit the viewport, displaying inline percentage numbers when `cellSize >= 22px`. A custom `short` landscape variant (`max-height: 520px`) switches to a compact horizontal layout.
 - **Learn Mode:**
-  - Colors unrevealed cells from green (`0%` safe) to red (`100%` mine) using exact constraint-satisfaction probabilities (player flags/`?` marks are ignored so user mistakes never bias probabilities).
+  - Colors unrevealed cells from green (`0%` safe) to red (`100%` mine) using exact constraint-satisfaction probabilities (player flags are ignored so user mistakes never bias probabilities).
   - Blinks cells tied for the exact minimum probability (`.safest-cell`; static emphasis under `prefers-reduced-motion`).
   - Hovering/focusing a cell for `1000ms` (with a `200ms` hover grace period) opens a detailed explanation tooltip and outlines all tiles in the same connected component (`.group-cell`).
 - **Auto-Clear Mode:** Optional toggle (`Auto-Clear`) that waits for fresh worker analysis and chains `120ms` steps automatically flagging `100%` mines and revealing `0%` safe cells.
