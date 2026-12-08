@@ -13,10 +13,10 @@ import { Eye, RotateCcw } from "lucide-react";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Minesweeper — with Learn Mode probabilities" },
-      { name: "description", content: "Classic Minesweeper with exact mine probability heatmap, custom boards and touch controls." },
-      { property: "og:title", content: "Minesweeper — Learn Mode" },
-      { property: "og:description", content: "Play Minesweeper and see the exact chance of a mine under every tile." },
+      { title: "Minesweeper Insights — live probabilities & reasoning" },
+      { name: "description", content: "Play Minesweeper with live probabilities, safest moves, reasoning explanations, and Auto-Clear." },
+      { property: "og:title", content: "Minesweeper Insights — live probabilities & reasoning" },
+      { property: "og:description", content: "Play Minesweeper with live probabilities, safest moves, reasoning explanations, and Auto-Clear." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -203,12 +203,12 @@ function Game() {
         </label>
         <label className="flex cursor-pointer select-none items-center gap-2 text-xs sm:text-sm">
           <input type="checkbox" checked={learn} onChange={(e) => setLearn(e.target.checked)} className="h-4 w-4 accent-primary" />
-          <span className="font-medium">Learn Mode</span>
-          <span className="text-muted-foreground hidden sm:inline short:hidden!">— colour tiles by exact mine probability</span>
+          <span className="font-medium">Insights</span>
+          <span className="text-muted-foreground hidden sm:inline short:hidden!">— live probabilities, safest moves & reasoning</span>
         </label>
         </div>
         <p className="hidden text-center text-xs text-muted-foreground short:block">
-          {learn ? "Tap to reveal · double-tap to explain · long-press to flag" : "Tap to reveal · long-press to flag"}
+          {learn ? "Tap to reveal · double-tap for insights · long-press to flag" : "Tap to reveal · long-press to flag"}
         </p>
       </div>
 
@@ -249,7 +249,7 @@ function Game() {
                     onPointerLeave={() => clearTimeout(press.current.t)}
                     onClick={() => {
                       if (press.current.long) { press.current.long = false; return; }
-                      // Touch + Learn Mode: a double tap explains, a single tap reveals after a short wait.
+                      // Touch + Insights: a double tap explains, a single tap reveals after a short wait.
                       if (press.current.touch && hasP && analysis && fresh) {
                         const now = Date.now();
                         clearTimeout(tap.current.t);

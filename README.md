@@ -1,6 +1,6 @@
 # Minesweeper Insight
 
-Minesweeper web app with **Learn Mode** exact mine-probability heatmaps, cell-level reasoning explanations, safest-cell highlights, and optional Auto-Clear. Deployed at [minesweeper.aalokdeep.com](https://minesweeper.aalokdeep.com) and synced with [Lovable](https://lovable.dev/projects/566ed658-4911-4780-80a4-7da904fabb5f).
+Minesweeper web app with **Insights**: exact mine-probability heatmaps, cell-level reasoning explanations, safest-cell highlights, and optional Auto-Clear. Deployed at [minesweeper.aalokdeep.com](https://minesweeper.aalokdeep.com) and synced with [Lovable](https://lovable.dev/projects/566ed658-4911-4780-80a4-7da904fabb5f).
 
 ## Features
 
@@ -9,9 +9,9 @@ Minesweeper web app with **Learn Mode** exact mine-probability heatmaps, cell-le
 - **Desktop & Touch Controls:**
   - Left click reveals; right click toggles flag (`🚩`) / unflag.
   - Left-click on a satisfied revealed number chords unflagged neighbors; holding middle mouse highlights unflagged neighbors (`pressedSet`) and chords on release.
-  - Touch long-press (`400ms` + haptic `navigator.vibrate?.(30)`) toggles flags; in Learn Mode, double-tap within `300ms` opens a bottom-sheet explanation modal.
+  - Touch long-press (`400ms` + haptic `navigator.vibrate?.(30)`) toggles flags; in Insights, double-tap within `300ms` opens a bottom-sheet explanation modal.
 - **Responsive Viewport Fitting:** `ResizeObserver` scales cells (`9–36px`) to fit the viewport, displaying inline percentage numbers when `cellSize >= 22px`. A custom `short` landscape variant (`max-height: 520px`) switches to a compact horizontal layout.
-- **Learn Mode:**
+- **Insights:**
   - Colors unrevealed cells from green (`0%` safe) to red (`100%` mine) using exact constraint-satisfaction probabilities (player flags are ignored so user mistakes never bias probabilities).
   - Blinks cells tied for the exact minimum probability (`.safest-cell`; static emphasis under `prefers-reduced-motion`).
   - Hovering/focusing a cell for `1000ms` (with a `200ms` hover grace period) opens a detailed explanation tooltip and outlines all tiles in the same connected component (`.group-cell`).
